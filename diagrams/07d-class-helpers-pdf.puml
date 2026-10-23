@@ -1,0 +1,99 @@
+@startuml 07d-class-helpers-pdf
+!include _style.puml
+
+title SMS – Helpers & Document Generation (class diagram)
+hide empty members
+
+package "Helper Classes" {
+    class PublicClass <<static>> {
+        +CurrentUser : cUser
+        +frmMain : MainForm
+        +frmCurrentActiveForm : DataChildForm
+        +company : Company
+        +ApplyVAT : bool
+        +currency : Currency
+        --
+        +ExportToExcel(DataTable)
+        +SetScreenLocation(Control) : Point
+    }
+    class cUser {
+        +UserID : int
+        +UserName : string
+        +PaletteID : int
+        +MaximumDiscount : double
+        +CompanyLogo : byte[]
+        +UserPermissions : GetUserScreensPermissionsDataTable
+    }
+    class PasswordHash <<static>> {
+        +CreateHash(password) : string
+        +ValidatePassword(password, hash) : bool
+        ..
+        PBKDF2-SHA1, 1000 iterations
+    }
+    class SearchManager <<static>> {
+        +DoDynamicSearchPreparation(controls, where) : string
+    }
+    class UIManager <<static>> {
+        +AdjustTableLayoutPanelReadOnly(panel, readOnly)
+    }
+    class Numbering <<static>> {
+        +GetAmountText(amount, currency, partRate, lang) : string
+        +GetIntegerNumberText(n, lang) : string
+        +RoundCurrency(value)
+    }
+    class "cHashList<K, V>" as cHashList {
+        ordered list addressable
+        by key or by index
+    }
+    enum Company {
+        TMS
+        SKALA
+        FP
+        RiyadhScaffolding
+    }
+}
+
+PublicClass *-- "1" cUser : CurrentUser
+PublicClass --> Company
+PasswordHash -[hidden]down- SearchManager
+SearchManager -[hidden]down- cHashList
+UIManager -[hidden]down- Numbering
+
+package "PDF Generation Classes" {
+    class CreatePDF <<static>> {
+        +CreateReal…PDFFile(data, folder, file) : bool
+        +CreateDraft…PDFFile(data, folder, file) : bool
+        ..
+        switch (PublicClass.company)
+    }
+
+    package "TMS / SKALA / FP / RiyadhScaffolding" as tpl {
+        class "<Company>GeneralPDF" as General <<static>> {
+            shared fonts and
+            PdfPCell builders
+        }
+        class "<Company><Document>PDF" as Doc <<static>> {
+            +CreateReal…PDFFile(…)
+            +CreateDraft…PDFFile(…)
+        }
+        class "<Company><Document>PDFWriterEvents" as Events
+    }
+}
+
+interface "iTextSharp.text.pdf.IPdfPageEvent" as IPdfPageEvent
+
+CreatePDF --> PublicClass : reads company
+CreatePDF --> Doc : delegates by company
+Doc ..> General : uses
+Doc *-- Events : page header / footer
+Events ..|> IPdfPageEvent
+
+note bottom of tpl
+  Each company folder has the same 15 document classes + 1 General helper
+  (4 × 16 = 64 classes, ~260–1,100 lines each):
+  RentalInvoice, SalesInvoice, PaymentNoteInvoice, SupplierInvoice,
+  OrderConfirmation, QuotationOrderConfirmation, OrderPackingList, DeliveryNote,
+  ReturnNote, ReturnReceipt, ProjectReturnNote, ProjectReturnReceipt,
+  PurchaseOrderConfirmation, PurchaseOrderPackingList, PurchaseOrderReceivingNote.
+end note
+@enduml

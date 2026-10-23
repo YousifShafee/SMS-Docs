@@ -1,0 +1,41 @@
+@startuml 03c-state-order
+!include _style.puml
+
+title Order status (Order.OrderStatus, ClassifierType 1)
+
+state "New (1)" as New
+state "Posted (2)" as Posted
+state "Partially Delivered (3)" as Partial
+state "Delivered (4)" as Delivered
+state "Closed (5)" as Closed
+
+[*] --> New : order created\n(manually, from quotation,\nor by a compensation /\nsales-from-rental procedure)
+New --> Posted : Post\n(needs "Boost" permission\non the Order screen)
+
+Posted --> Partial : delivery saved,\nquantity still to deliver
+Partial --> Delivered : all quantities delivered\n[rental, rental-from-rental]
+Posted --> Delivered : delivered in one go\n[same order types]
+
+Partial --> Closed : all quantities delivered\n[sale new/used, damage compensation,\nsales from rental]
+Delivered --> Closed : all items returned\n(order return / project return /\nsales-from-rental)
+
+Delivered --> Partial : a delivery is deleted
+Closed --> Delivered : a return is deleted
+
+Closed --> [*]
+
+note right of New
+  Set in C# before saving:
+  OrderManagementForm, OrderItemManagementForm,
+  OrderDeliveryManagementForm (deliveries),
+  OrderReturnManagementForm and
+  ProjectReturnManagementForm (returns).
+end note
+
+note bottom of Posted
+  Repair compensation orders have no deliveries:
+  they stay Posted and are invoiced from here (04a).
+  Sales from Rental orders are created Delivered
+  by their procedure (03e).
+end note
+@enduml

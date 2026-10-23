@@ -1,0 +1,31 @@
+@startuml 01a-system-context
+!include <C4/C4_Context>
+
+title SMS – System Context
+
+Person(admin, "Super Admin / Admin", "Setup, security, invoicing, collections")
+Person(sales, "Sales", "Customers, projects, quotations, orders")
+Person(wh, "Warehouse", "Stock, purchasing, receiving, deliveries, returns")
+Person(tech, "Engineer / Technical Manager", "Item availability, site deliveries & returns")
+Person(sec, "Secretary", "Order paperwork, invoices")
+
+System(sms, "SMS", "Scaffolding rental & sales management.\nWindows desktop client + SQL Server database.")
+
+Person_Ext(customer, "Customer", "Rents or buys scaffolding")
+Person_Ext(supplier, "Supplier", "Sells or rents items to the company")
+System_Ext(excel, "Microsoft Excel", "Item lists in / grid data out")
+System_Ext(gl, "AlShamel Accounting", "General ledger (ODBC DSN 'gl9').\nConfigured but posting is disabled in code.")
+
+Rel_D(admin, sms, "Configures, posts, invoices, collects")
+Rel_D(sales, sms, "Quotes and orders")
+Rel_D(wh, sms, "Moves stock")
+Rel_D(tech, sms, "Checks stock and returns")
+Rel_D(sec, sms, "Enters orders, prints invoices")
+
+Rel_D(sms, customer, "Quotations, delivery & return notes, invoices", "PDF")
+Rel_D(sms, supplier, "Purchase order confirmations, packing lists", "PDF")
+Rel_R(sms, excel, "Imports items, exports grids", "ACE OLEDB / Interop")
+Rel_L(sms, gl, "Supplier invoice posting (disabled)", "ODBC")
+
+SHOW_LEGEND()
+@enduml

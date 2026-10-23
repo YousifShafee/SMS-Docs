@@ -1,0 +1,60 @@
+@startuml 07b-seq-save-master-detail
+!include _style.puml
+
+title Saving a data-entry screen (DataChildForm.SaveData)
+autonumber
+
+actor User
+participant MainForm
+participant "Screen\n(e.g. OrderManagementForm)" as Screen
+participant "DataChildForm\n(base class)" as Base
+participant "Table adapters\n(AdaptersList)" as TA
+participant QueriesTableAdapter as Q
+database "SMS DB" as DB
+
+User -> MainForm : Save (ribbon)
+MainForm -> Screen : frmCurrentActiveForm.SaveChanges()
+Screen -> Screen : ValidateData()
+Screen -> Screen : screen rules\n(e.g. set OrderStatus from delivered quantities)
+Screen -> Base : SaveData()
+Base -> Base : collect added / modified / deleted rows\nfor the master table and every child table
+
+group Writes – one statement per adapter call, no wrapping transaction
+    loop each child table with deleted rows (last child first)
+        Base -> Q : UpdateDeletedRowsLastUpdatedBy(table, ids, user)
+        Q -> DB : EXEC UpdateDeletedRowsLastUpdatedBy
+        Base -> TA : child.Update(deleted rows)
+        TA -> DB : DELETE
+    end
+    Base -> TA : master.Update(modified rows)
+    TA -> DB : UPDATE
+    Base -> TA : master.Update(added rows)
+    TA -> DB : INSERT
+    Base -> TA : each child.Update(added rows)
+    TA -> DB : INSERT
+    Base -> TA : each child.Update(modified rows)
+    TA -> DB : UPDATE
+    opt master rows deleted
+        Base -> Q : UpdateDeletedRowsLastUpdatedBy(...)
+        Base -> TA : master.Update(deleted rows)
+        TA -> DB : DELETE
+    end
+end
+
+note over DB
+  Triggers run on every write:
+  * audit trigger on each table → AuditTable (old / new values)
+  * TableID next-ID refresh
+  * stock triggers on order delivery / return items and
+    purchase-order return items → ItemMovement, WarehouseItem, CustomerItem
+end note
+
+alt success
+    Base --> Screen : true
+    Screen --> User : saved
+else exception
+    Base --> User : "Unhandled Save Exception" message box
+    Base --> Screen : false
+    Screen -> Screen : RejectChanges()
+end
+@enduml

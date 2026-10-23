@@ -1,0 +1,74 @@
+@startuml 03a-activity-rental-lifecycle
+!include _style.puml
+
+title Rental lifecycle – quotation to closed order
+
+|Sales|
+start
+:Create or select **Customer** and **Project**;
+:Create **Quotation**
+(rental, sale-new or sale-used);
+:Add **Quotation Orders**
+(items, quantities, price list);
+:Print quotation order confirmation (PDF);
+
+|Warehouse|
+:Create **Summary Rental + Orders**
+from the quotation
+(CreateOrdersFromQuotation);
+:**Post** the order (Boost permission);
+
+repeat
+    :Print **packing list**;
+    if (enough **used** stock?) then (yes)
+    else (no)
+        :Move quantity from New to Used
+        (AutomaticallyMoveFromNewToUsed);
+    endif
+    :Save **Order Delivery**, print delivery note;
+    note right
+      Trigger: ItemMovement
+      Main Warehouse – Used → Customer
+    end note
+repeat while (quantity left to deliver?) is (yes)
+-> no;
+
+|Admin|
+repeat
+    |Warehouse|
+    if (work paused on site?) then (yes)
+        :Record **Order Suspension**
+        (no rent for the paused quantity);
+    else (no)
+    endif
+    |Admin|
+    :Preview and issue monthly **rental invoices**
+    (PreviewRentalInvoices → GenerateRentalInvoices, see 04c);
+    :Print invoices, record **collections**;
+    |Warehouse|
+    if (customer returns items?) then (yes)
+        :Register **Project Return**
+        (Customer → Customer Return);
+        :**Check** returned items
+        (→ Main Warehouse – Used / Repair / Scrap);
+    else (no)
+    endif
+    |Admin|
+repeat while (items still with the customer?) is (yes)
+-> no;
+
+|Warehouse|
+if (damaged, repair or missing items?) then (yes)
+    :Create **Damage / Repair Compensation** order (03d)
+    or **Sales-from-Rental** order (03e);
+    |Admin|
+    :Issue and collect the
+    compensation / sales invoice;
+else (no)
+endif
+
+|Warehouse|
+:Order status → **Closed**
+(all items returned);
+stop
+@enduml

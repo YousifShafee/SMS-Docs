@@ -1,0 +1,37 @@
+@startuml 05b-state-purchase-order
+!include _style.puml
+
+title Purchase order status (PurchaseOrder.PurchaseOrderStatus, ClassifierType 1)
+
+state "New (1)" as New
+state "Posted (2)" as Posted
+state "Partially Delivered (3)\n(partly received)" as Partial
+state "Delivered (4)\n(fully received)" as Received
+state "Closed (5)\n(all returned to supplier)" as Closed
+
+[*] --> New : purchase order created\n(manually, Excel import,\nor from a sales order shortage)
+New --> Posted : Post\n(needs "Boost" permission\non the Purchase Order screen)
+Posted --> Partial : receiving saved,\nquantity still to receive
+Partial --> Received : all ordered quantity received\n(sets PurchaseOrderReceivedDate)
+Posted --> Received : received in one go
+Received --> Closed : all received quantity\nreturned to the supplier\n(sets PurchaseOrderRetrurnedDate)
+Received --> Partial : a receiving is reduced or deleted
+Closed --> Received : a return is deleted
+Closed --> [*]
+
+note right of New
+  Set in C# before saving:
+  PurchaseOrderManagementForm,
+  PurchaseOrderItemManagementForm,
+  PurchaseOrderReceivingManagementForm,
+  PurchaseOrderReturnManagementForm.
+end note
+
+legend bottom
+  Types: 1 Purchase Used, 2 Rental (renting from a supplier), 3 Purchase New.
+  Receiving does not add stock. Purchase New / Used stock enters the warehouse when the supplier invoice is posted (05a, 06c).
+  Rental purchase orders never enter stock: their items go straight to the customer on Rental-from-Rental orders
+  (Supplier → Customer, 19) and go back to the supplier on a purchase order return (Main Warehouse – Used → Supplier, 2).
+  "Closed" is mostly reached by rental purchase orders.
+endlegend
+@enduml

@@ -1,0 +1,47 @@
+@startuml 05a-activity-procurement
+!include _style.puml
+
+title Procurement – purchase order to stock
+
+|Warehouse|
+start
+:Create or select **Supplier**;
+:Create **Purchase Order**
+type: Purchase New / Purchase Used / Rental;
+:Add items (manual, Excel import or from a sales order)
+and purchase order expenses (any currency);
+:**Post** the purchase order (Boost permission);
+:Print PO confirmation and packing list (PDF);
+
+repeat
+    :Save **Purchase Order Receiving**
+    (received quantities, receiving expenses);
+    :Print receiving note;
+repeat while (quantity left to receive?) is (yes)
+-> no;
+
+if (items to send back?) then (yes)
+    :Save **Purchase Order Return**;
+    note right
+      Trigger: ItemMovement
+      Main Warehouse → Supplier
+    end note
+else (no)
+endif
+
+|Admin|
+:Create **Supplier Invoice**
+from received items + expenses;
+:**Post** supplier invoice
+(PostSupplierInvoice);
+note right
+  Stock enters the warehouse here:
+  ItemMovement Supplier → Main Warehouse – New
+  (purchase new) or – Used (purchase used);
+  WarehouseItem quantity and average cost updated (06c).
+  Rental purchase orders add no stock (05b).
+  UnPostSupplierInvoice reverses it, but no
+  screen calls it (database only).
+end note
+stop
+@enduml

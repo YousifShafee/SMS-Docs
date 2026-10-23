@@ -1,0 +1,69 @@
+@startuml 04c-activity-rental-invoice
+!include _style.puml
+
+title Monthly rental invoice – suspensions, eligibility and amount
+
+|Warehouse|
+start
+if (customer pauses work on site?) then (yes)
+    :Record **Order Suspension** on a rental order:
+    start / end date and quantity per order item;
+    note right
+      Checks: start not before the order date,
+      end not before start, quantity not more
+      than what is still at the customer.
+      No stock moves – it only lowers the rent.
+    end note
+else (no)
+endif
+
+|Admin|
+:Preview rental invoices
+(all summaries or selected ones);
+note right
+  PreviewRentalInvoices shows the numbers,
+  GenerateRentalInvoices saves them.
+  Both use the same rules below.
+end note
+:Take summaries that have
+**Rental (1)** or **Rental-from-Rental (7)** orders;
+if (any order return of the summary\nnot yet checked?) then (yes)
+    :Skip the summary until
+    the return check is done;
+    stop
+else (no)
+endif
+:Months to bill: from the month after the last
+rental invoice (or the first delivery month)
+to the end of **last** month;
+note right : The current month is never billed.
+repeat :For each month;
+    if (items at the customer during the month,\nor delivered in it?) then (yes)
+        :Amount = Opening + Delivered − Returned − Suspended;
+        note right
+          Each term = quantity × order item price × days / 30
+          | Term | Quantity | Days |
+          | Opening | with the customer before the 1st | whole month (max 30) |
+          | Delivered | delivered this month | delivery day → month end |
+          | Returned | returned this month | day after return → month end |
+          | Suspended | suspended this month | suspended days in the month |
+          A month counts as 30 days (February 28 / 29).
+          Order item price = list price × rental rate % (monthly rent).
+        end note
+        if (amount = 0?) then (no)
+            :Create **Rental Invoice** (type 1, status New);
+            note right
+              Issue date = month end when run within
+              DefaultValue "InvoiceIssueDueDay" days after it,
+              otherwise today. Due days from the summary.
+              The month's deliveries are linked to the invoice.
+            end note
+        else (yes)
+        endif
+    else (no)
+    endif
+repeat while (more months?) is (yes)
+-> no;
+:Print invoices → Printed – Outstanding (04d);
+stop
+@enduml

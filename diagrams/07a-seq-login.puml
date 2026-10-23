@@ -1,0 +1,41 @@
+@startuml 07a-seq-login
+!include _style.puml
+
+title Login and session start
+autonumber
+
+actor User
+participant Program
+participant LoginForm
+participant PasswordHash
+participant cUser
+participant PublicClass
+participant MainForm
+database "SMS DB" as DB
+
+Program -> LoginForm : ShowDialog()
+User -> LoginForm : user name + password
+LoginForm -> DB : User.FillByUserName(name)
+LoginForm -> DB : DefaultValue.Fill()
+
+alt user not found
+    LoginForm --> User : "Wrong user name"
+else user found
+    LoginForm -> PasswordHash : ValidatePassword(password, User.Password)
+    note right of PasswordHash : stored as "iterations:salt:hash"\n(PBKDF2-SHA1)
+    alt password invalid
+        LoginForm --> User : "Wrong password"
+    else password valid
+        LoginForm -> cUser : new cUser(userRow)
+        cUser -> DB : GetUserScreensPermissions(UserID)
+        cUser -> DB : Company.Fill() (logo)
+        LoginForm -> PublicClass : CurrentUser, company, ApplyVAT, currency
+        note right of PublicClass : from DefaultValue keys\nCompany, VATApplied, MainCurrency
+        LoginForm -> LoginForm : apply user's Krypton palette
+        LoginForm --> Program : DialogResult.OK
+        Program -> MainForm : new MainForm(); Application.Run()
+        MainForm -> PublicClass : CurrentUser.UserPermissions
+        MainForm -> MainForm : show / hide menu items per screen\n(View, Add, Update, Boost = post, Print)
+    end
+end
+@enduml

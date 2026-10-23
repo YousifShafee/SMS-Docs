@@ -1,0 +1,46 @@
+@startuml 06a-inventory-movement
+!include _style.puml
+
+title Inventory movement – where stock goes (ItemMovement)
+skinparam ranksep 70
+skinparam nodesep 60
+
+rectangle "Supplier" as SUP #FCE7F3
+
+package "Main warehouses" as MAIN {
+    rectangle "Main Warehouse – New" as NEW #DCFCE7
+    rectangle "Main Warehouse – Used" as USED #DCFCE7
+}
+rectangle "Item Modification" as MOD #F1F5F9
+
+rectangle "Customer\n(rented / sold, tracked in CustomerItem)" as CUST #DBEAFE
+rectangle "Customer Return" as CRET #FEF9C3
+rectangle "Repair Warehouse" as REP #FFEDD5
+rectangle "Scrap" as SCRAP #FEE2E2
+
+SUP --> MAIN : 10 Purchase-New / 1 Purchase-Used Receive\n(when the supplier invoice is posted)
+MAIN --> SUP : 2 Purchase Order Return
+MAIN -right-> MOD : 15 Modification Input
+MOD --> MAIN : 16 Modification Output
+
+NEW -right-> USED : 11 Move From New to Used
+NEW --> CUST : 8 Sale-New Delivery
+USED --> CUST : 3 Rental Delivery\n9 Sale-Used Delivery\n13 Sale-from-Rental Delivery
+SUP --> CUST : 19 Rental-from-Rental Delivery
+
+CUST --> CRET : 4 Rental Return\n18 Sales Return\n20 Rental-from-Rental Return
+
+CRET --> REP : 5 Move to Repair
+CRET --> SCRAP : 6 Move to Scrap
+CRET -up-> USED : 7 Move to Main – Used\n(return check)
+CRET -up-> NEW : 17 Move to Main – New\n(sales return of new items)
+REP -up-> USED : 7 (MoveItemForm)
+SCRAP -up-> CUST : 12 Damage Order Delivery\n(damage compensation)
+
+legend bottom
+  Numbers = ItemMovementTransactionType (ClassifierType 16); boxes = source / destination type (ClassifierType 17).
+  Type 14 "Opening Inventory" records opening balances in warehouses and with customers.
+  Written by: order delivery / return item triggers, CheckReturnItemBulk, PostSupplierInvoice,
+  MoveItemBetweenWarehouses, AutomaticallyMoveFromNewToUsed, CreateSalesReturn, item-modification triggers.
+endlegend
+@enduml

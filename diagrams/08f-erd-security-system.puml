@@ -1,0 +1,139 @@
+@startuml 08f-erd-security-system
+!include _style.puml
+
+title ERD – Security, lookups & system tables
+hide circle
+skinparam linetype ortho
+skinparam entity<<other area>> {
+  BackgroundColor #F1F5F9
+  BorderColor #A0AEC0
+  FontColor #4A5568
+}
+
+entity "User" as User {
+  * UserID : int <<PK>>
+  --
+  * UserName : varchar(50) <<UQ>>
+  * Password : varchar(max)
+  * PaletteID : int
+  * UserMaximumDiscount : float
+}
+
+entity "UserRole" as UserRole {
+  * UserRoleID : int <<PK>>
+  --
+  * UserRoleUserID : int <<FK>>
+  * UserRoleRoleID : int <<FK>>
+}
+
+entity "Role" as Role {
+  * RoleID : int <<PK>>
+  --
+  * RoleName : varchar(50) <<UQ>>
+  RoleDescription : varchar(350)
+}
+
+entity "RoleScreenPermission" as RoleScreenPermission {
+  * RoleScreenPermissionID : int <<PK>>
+  --
+  * RoleScreenPermissionRoleID : int <<FK>>
+  * RoleScreenPermissionScreenID : int <<FK>>
+  * RoleScreenPermissionView : bit
+  * RoleScreenPermissionAdd : bit
+  * RoleScreenPermissionUpdate : bit
+  * RoleScreenPermissionBoost : bit
+  * RoleScreenPermissionPrint : bit
+}
+
+entity "Screen" as Screen {
+  * ScreenID : int <<PK>>
+  --
+  * ScreenName : varchar(50) <<UQ>>
+  * ScreenCategoryID : int
+  ScreenDescription : varchar(350)
+}
+
+entity "ClassifierType" as ClassifierType {
+  * ClassifierID : int <<PK>>
+  --
+  * ClassifierName : varchar(50) <<UQ>>
+  ClassifierParentID : int
+  * ClassifierCategory : int
+}
+
+entity "ClassifierValue" as ClassifierValue {
+  * ClassifierValueID : int <<PK>>
+  --
+  * ClassifierValueTypeID : int <<FK>>
+  * ClassifierValue : varchar(50) <<UQ>>
+  * ClassifierValueRefID : int <<UQ>>
+  ClassifierValueParentID : int
+}
+
+entity "DefaultValue" as DefaultValue {
+  * ID : int <<PK>>
+  --
+  * KeyName : varchar(100)
+  * KeyDisplayName : varchar(max)
+  * Value : varchar(100)
+  * Category : int
+}
+
+entity "TableID" as TableID {
+  * TableIDID : int <<PK>>
+  --
+  * TableIDTableName : varchar(50) <<UQ>>
+  * TableIDNextID : int
+}
+
+entity "AuditTable" as AuditTable {
+  * LogID : int <<PK>>
+  --
+  * LogTableName : varchar(50)
+  LogRecordUniqueIdentifierName : varchar(50)
+  LogRecordUniqueIdentifierValue : varchar(100)
+  LogRecordParentUniqueIdentifierName : varchar(50)
+  LogRecordParentUniqueIdentifierValue : varchar(100)
+  * LogTransactionType : varchar(50)
+  * LogDate : datetime
+  .. 7 more columns ..
+}
+
+entity "Notification" as Notification {
+  * NotificationID : int <<PK>>
+  --
+  * NotificationDate : date
+  * NotificationTableName : varchar(40)
+  * NotificationScreenName : varchar(40)
+  * NotificationLevel : int
+  NotificationSeenDate : date
+  * NotificationType : int
+  .. 9 more columns ..
+}
+
+User ||--o{ UserRole
+Role ||--o{ UserRole
+Role ||--o{ RoleScreenPermission
+Screen ||--o{ RoleScreenPermission
+ClassifierType ||--o{ ClassifierValue
+
+note bottom of AuditTable
+  Filled by the trgAfterInsertUpdateDelete<Table>
+  trigger that exists on every business table.
+end note
+note bottom of ClassifierValue
+  All lookups. C# enums in PublicClass.cs mirror
+  ClassifierType IDs; Status / Type columns in other
+  tables store ClassifierValueRefID.
+end note
+note bottom of TableID
+  Next ID per table, refreshed by the
+  same triggers (read by GetNextID).
+end note
+
+legend bottom right
+  Filled dot = NOT NULL, hollow dot = nullable.  PK / FK / UQ = keys.  Grey = table from another area.
+  Status / Type columns hold ClassifierValueRefID of a ClassifierType (no FK).
+  Full columns: docs/database/View/index.html
+endlegend
+@enduml

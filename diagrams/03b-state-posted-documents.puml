@@ -1,0 +1,65 @@
+@startuml 03b-state-posted-documents
+!include _style.puml
+
+title Documents with a New → Posted status (ClassifierType 1)
+
+state "Quotation  (QuotationStatus)" as Q {
+    state "New (1)" as QNew
+    state "Posted (2)" as QPosted
+    [*] --> QNew : quotation created
+    QNew --> QPosted : Post ("Boost" on Quotation)
+}
+note bottom of Q
+  Posted unlocks:
+  * add quotation orders
+  * Create Summary + Orders from the
+    posted quotation orders
+    (sets QuotationSummaryCreated)
+end note
+
+state "Quotation Order  (QuotationOrderStatus)" as QO {
+    state "New (1)" as QONew
+    state "Posted (2)\n(approved)" as QOPosted
+    [*] --> QONew : quotation order created
+    QONew --> QOPosted : Post ("Boost" on Quotation Order)
+}
+note bottom of QO
+  Only posted quotation orders can be
+  turned into orders (CreateOrdersFromQuotation,
+  sets QuotationOrderOrderCreated).
+  The new orders start as New.
+end note
+
+state "Summary Rental  (SummaryRentalStatus)" as SR {
+    state "New (1)" as SRNew
+    state "Posted (2)" as SRPosted
+    [*] --> SRNew : created manually
+    [*] --> SRPosted : created from a quotation, or by a\ncompensation / sales-from-rental procedure
+    SRNew --> SRPosted : Post ("Boost" on Summary Rental)
+}
+note bottom of SR
+  Posted unlocks:
+  * add orders (not on damage-compensation summaries)
+  * preview and issue the summary's invoices
+end note
+
+state "Supplier Invoice  (SupplierInvoiceStatus)" as SI {
+    state "New (1)" as SINew
+    state "Posted (2)" as SIPosted
+    [*] --> SINew : created from received items + expenses
+    SINew --> SIPosted : Post ("Boost" on Supplier Invoices)
+}
+note bottom of SI
+  Posting runs PostSupplierInvoice:
+  stock and cost enter the warehouse (06c).
+  The invoice is read-only afterwards.
+end note
+
+Q -[hidden]right-> QO
+QO -[hidden]right-> SR
+SR -[hidden]right-> SI
+
+legend bottom
+  All four use the order status lookup but only its first two values. There is no way back from Posted in the screens.
+endlegend
+@enduml

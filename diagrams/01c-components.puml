@@ -1,0 +1,47 @@
+@startuml 01c-components
+!include <C4/C4_Component>
+
+title SMS Desktop Client – Components
+
+Container_Boundary(client, "SMS.exe") {
+    Component(shell, "Application shell", "Program, LoginForm, MainForm", "Login, ribbon menus shown per role permission, tabbed window host")
+
+    Boundary(modules, "Business modules  (Interface Forms)") {
+        Component(salesmod, "Sales & Rental", "OrderSystemForm, OrderManagementForm, …", "Customers, projects, quotations, summaries, orders, deliveries, returns, project returns")
+        Component(procmod, "Procurement", "PurchaseOrderSystemForm, …", "Suppliers, purchase orders, receiving, returns, supplier invoices")
+        Component(invmod, "Inventory", "ItemSystemForm, MoveItemForm, …", "Items, warehouses, item systems, item modification")
+        Component(billmod, "Billing", "InvoicePreviewForm, CollectionSystemForm, …", "Invoice issue, invoices, payment notes, collections, advance payments")
+        Component(setupmod, "Setup & Security", "UserManagementForm, RolesManagementForm, …", "Users, roles, lookups, default values, price lists, currencies, employees")
+    }
+    Component(reports, "Reports", "22 ReportForms, 148 RDLC files", "ReportViewer in local mode")
+
+    Component(framework, "Form framework", "DataChildForm, MainBaseForm, PopupForm, ReportForm", "Shared validate / save / post / print lifecycle")
+    Component(helpers, "Helpers & controls", "PublicClass, cUser, SearchManager, UIManager, Numbering, PasswordHash", "Session, enums, search SQL, amounts in words, password hashing")
+    Component(pdf, "Document generation", "CreatePDF + 4 company template sets", "iTextSharp; set chosen by DefaultValue 'Company'")
+    Component(dal, "Data access", "SMSDataSet, SMSReportsDataSet", "Typed DataSets + TableAdapters (112 + 25 tables)")
+}
+
+ContainerDb(db, "SMS database", "SQL Server", "Tables, views, stored procedures, functions, audit & stock triggers")
+System_Ext(excel, "Excel / ACE OLEDB", "Item import, grid export")
+
+Lay_R(salesmod, procmod)
+Lay_R(procmod, invmod)
+Lay_R(invmod, billmod)
+Lay_R(billmod, setupmod)
+Lay_R(framework, helpers)
+Lay_R(helpers, pdf)
+Lay_R(pdf, dal)
+Lay_R(db, excel)
+
+Rel_D(shell, modules, "Opens screens")
+Rel_D(shell, reports, "Opens reports")
+Rel_D(modules, framework, "Inherit from")
+Rel_D(modules, helpers, "Use")
+Rel_D(modules, pdf, "Print documents")
+Rel_D(modules, dal, "Load / save data")
+Rel_D(reports, dal, "Fill report data")
+Rel_D(dal, db, "SQL, stored procedures", "SqlClient")
+Rel_D(modules, excel, "Import / export", "OLE DB, Interop")
+
+SHOW_LEGEND()
+@enduml

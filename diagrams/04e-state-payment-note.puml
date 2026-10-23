@@ -1,0 +1,44 @@
+@startuml 04e-state-payment-note
+!include _style.puml
+
+title Payment Note & Advance Payment status
+
+state "Payment Note  (PaymentNote.PaymentNoteStatus, ClassifierType 31)" as PN {
+    state "New (1)" as PNNew
+    state "Posted (2)" as PNPosted
+    state "Invoice Issued (3)" as PNIssued
+    state "Partially Settled (4)" as PNPartial
+    state "Settled (5)" as PNSettled
+
+    [*] --> PNNew : credit or debit note created\n(manually, or by CreateSalesReturn)
+    PNNew --> PNPosted : Post\n("Boost" permission)
+    PNPosted --> PNIssued : GeneratePaymentNoteInvoices
+    PNIssued --> PNPartial : part settled
+    PNIssued --> PNSettled : fully settled
+    PNPartial --> PNSettled : rest settled
+    PNPartial --> PNIssued : settlement deleted
+    PNSettled --> PNPartial : settlement reduced
+}
+
+note right of PN
+  **Credit note**: settled when it is used to pay
+  invoices (InsertInvoiceCollection with CreditNoteID).
+  **Debit note**: follows its own invoice through the
+  Invoice trigger — status = InvoiceStatus − 1.
+end note
+
+state "Advance Payment  (AdvancePayment.AdvancePaymentSettlementStatus, ClassifierType 34)" as AP {
+    state "Not Settled (1)" as APNot
+    state "Partially Settled (2)" as APPartial
+    state "Settled (3)" as APSettled
+
+    [*] --> APNot : advance payment received
+    APNot --> APPartial : part applied to invoices
+    APNot --> APSettled : full amount applied
+    APPartial --> APSettled : rest applied
+    APPartial --> APNot : application deleted
+    APSettled --> APPartial : application reduced
+}
+
+PN -[hidden]down-> AP
+@enduml

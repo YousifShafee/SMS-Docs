@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SMS Database</title>
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/">SMS Database</a>
+    <span class="counts" id="counts"></span>
+    <input class="search" id="search" type="search" placeholder="Search tables, columns, functions…" autocomplete="off">
+    <div class="mode" role="group" aria-label="View mode">
+      <button type="button" data-mode="overview">Overview</button>
+      <button type="button" data-mode="full">Full</button>
+    </div>
+  </header>
+  <div class="layout">
+    <nav class="sidebar" id="sidebar"></nav>
+    <main class="content" id="content"></main>
+  </div>
+
+  <!-- Hand-written categories and notes, then the generated structure, then the renderer. -->
+  <script src="data/catalog.js"></script>
+  <script src="data/schema.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

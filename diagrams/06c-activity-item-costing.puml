@@ -1,0 +1,65 @@
+@startuml 06c-activity-item-costing
+!include _style.puml
+
+title Item cost – how it is built and carried
+
+partition "1. Buy" {
+    start
+    :Post the **Supplier Invoice** (PostSupplierInvoice);
+    :Unit cost of each received line =
+    PO item price × (1 − PO discount %) × PO exchange rate
+    + its share of the supplier invoice expenses;
+    note right
+      Expense share = all supplier invoice expenses
+      (each × its exchange rate) × this line's value
+      ÷ value of all lines on the invoice ÷ quantity.
+      Purchase-order and receiving expenses appear on
+      the printouts only; they do not enter the cost.
+    end note
+}
+
+partition "2. Hold in a warehouse" {
+    :Every movement **into** a warehouse updates its
+    moving average cost (WarehouseItem.WarehouseItemCost):
+    new cost = (old qty × old cost + qty × incoming cost)
+    ÷ (old qty + qty);
+    note right
+      Same rule in PostSupplierInvoice,
+      MoveItemBetweenWarehouses (incl. New → Used),
+      the return check and the stock triggers.
+      Opening Inventory (14) sets the cost directly.
+    end note
+}
+
+partition "3. Deliver and return" {
+    :Delivery takes the **source warehouse average cost**
+    → OrderDeliveryItemCost = quantity × cost
+    → averaged into the Customer (rented) or Sold warehouse
+       and into CustomerItem rented / sold cost;
+    note right
+      Rental from Rental: the cost typed on the
+      order item (what the supplier charges).
+    end note
+    :Return carries the cost the items had at the customer
+    → Customer Return → Main – Used / Repair / Scrap;
+}
+
+partition "4. Convert (Item Modification)" {
+    :Input item leaves Main – New or Main – Used at its average cost
+    → ItemModificationCost = input quantity × cost;
+    :Each output item gets cost % of that total
+    (the percents must add up to 100)
+    → unit cost = total × % ÷ output quantity;
+}
+
+partition "5. Use the cost" {
+    :Sales invoice cost = Σ its delivery item costs
+    (GetSalesInvoiceTotalCost);
+    :Cost on a past date is replayed from ItemMovement
+    (GetItemCostAtDate, …ByDateAtCustomer) for stock and "with cost" reports;
+    :Depreciation (straight line, per day) for used stock:
+    cost ÷ ItemLifeLong days, from the day the item enters
+    Main Warehouse – Used until its life ends or it is sold / scrapped;
+    stop
+}
+@enduml

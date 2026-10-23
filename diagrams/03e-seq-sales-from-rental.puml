@@ -1,0 +1,73 @@
+@startuml 03e-seq-sales-from-rental
+!include _style.puml
+
+title Sales from rental and sales return
+autonumber
+
+actor "Admin / Warehouse" as User
+participant "ProjectManagementForm /\nOrderSystemForm" as Prj
+participant SalesFromRentalOrderSelectionForm as Sel
+participant OrderManagementForm as Ord
+participant InvoiceManagementForm as Inv
+participant SalesReturnOrderDeliverySelectionForm as Ret
+database "SMS DB" as DB
+
+== 1. Customer buys items it is renting (Sales from Rental) ==
+User -> Prj : New Sales From Rental\n(project screen or order tree)
+Prj -> Sel : rental items still with the customer\n(delivered − returned, per order item)
+User -> Sel : quantities to sell, order date,\nfinance representative, sales person
+Prj -> DB : CreateSalesFromRentalOrder(project, items, date, …)
+note right of DB
+  **Close the rental side**
+  * new Project Return (type 3, already checked)
+    + one Order Return per rental order
+  * trigger: Customer → Customer Return (4)
+  * procedure: Customer Return → Main Warehouse – Used (7)
+  * rental orders with nothing left at the customer → Closed
+
+  **Open the sale side**
+  * new Summary Rental + Order, type 6 Sales from Rental,
+    status Delivered
+  * price = list price × (1 − average sales discount %
+    of the rental lines)
+  * one Order Delivery for all items
+    → trigger: Main Warehouse – Used → Customer (13)
+end note
+DB --> Prj : new OrderID
+Prj -> Ord : open the new order
+
+== 2. Invoice the sale ==
+User -> DB : Invoices > Issue > Sales from Rental\n(GenerateSalesInvoices, type 6)
+note right of DB
+  Amount = Σ delivered quantity × order item price.
+  The rental invoice for that month stops charging
+  the sold items from the return date (see 04c).
+end note
+
+== 3. Customer returns items it bought (Sales Return) ==
+User -> Inv : open a Sales (2) or Sales from Rental (6) invoice\n> Create Sales Return
+note right of Inv : needs "Add" permission\non the Project Return screen
+Inv -> Ret : delivered items on this invoice\nnot yet returned
+User -> Ret : quantities, return date, finance representative
+Inv -> DB : CreateSalesReturn(invoice, items, date, …)
+note right of DB
+  * new Project Return (type 2, already checked)
+    + one Order Return per order
+  * trigger: Customer → Customer Return (18)
+  * procedure: Customer Return →
+    Main Warehouse – New (17) for Sale New orders,
+    Main Warehouse – Used (7) for Sale Used / Sales from Rental
+  * new **Credit Note** (Payment Note type 1, status Posted)
+    amount = Σ returned quantity × invoice price
+end note
+DB --> Inv : project return number,\ncredit note number
+
+== 4. Settle the credit note ==
+User -> DB : GeneratePaymentNoteInvoices\n→ Credit Note invoice (type 3)
+User -> DB : use the credit note to pay invoices\n(InsertInvoiceCollection, see 04d / 04e)
+
+legend bottom
+  DeleteSalesFromRentalOrder and DeleteSalesReturn undo steps 1 and 3,
+  but no screen calls them: they can only be run directly in the database.
+endlegend
+@enduml

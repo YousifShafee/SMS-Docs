@@ -1,0 +1,74 @@
+@startuml 07c-class-forms
+!include _style.puml
+
+title SMS – Form Framework (class diagram)
+hide empty members
+
+class KryptonForm <<Krypton Toolkit>>
+
+package "Shell" {
+    class LoginForm
+    class MainForm {
+        +OpenForm(MainBaseForm)
+        +OpenForm(DataChildForm)
+        +OpenForm(ReportForm)
+        .. ribbon ..
+        Save / Post / Cancel / Print
+        → PublicClass.frmCurrentActiveForm
+    }
+}
+
+package "Base Forms" {
+    abstract class DataChildForm <<data-entry screen>> {
+        +MainDataSet : SMSDataSet
+        +MasterDataTable : DataTable
+        +TablesList : cHashList<string, DataTable>
+        +AdaptersList : cHashList<string, Component>
+        +HasChanges : bool
+        +IsReadOnly : bool
+        --
+        +ValidateData() : bool
+        +SaveChanges() : bool
+        +SaveData() : bool
+        +PostAndSaveChanges()
+        +CancelAndClose()
+        +Print()
+        +PrepareFormControls()
+        +RefreshLookps()
+        +kRibGrpBtn…() / kcMenuItem…()
+        .. SaveData() write order ..
+        1. child deletes   2. master updates
+        3. master inserts  4. child inserts
+        5. child updates   6. master deletes
+    }
+    class MainBaseForm <<module window / search>>
+    class PopupForm <<modal dialog>>
+    class ReportForm <<report viewer>>
+}
+
+package "Interface Forms & ReportForms" {
+    class "OrderManagementForm\nInvoiceManagementForm\nProjectManagementForm, …\n(43 screens)" as Screens
+    class "OrderSystemForm\nPurchaseOrderSystemForm\nItemSystemForm, …" as Systems {
+        +LoadFormIntoPanelFromScreen(DataChildForm)
+    }
+    class "OrderSearchForm\nInvoiceSearchForm\nInvoicePreviewForm, …" as Searches
+    class "MoveItemForm\nImport…FromExcelForm, …\n(12 dialogs)" as Popups
+    class "SalesReportForm\nAgingReportForm, …\n(22 reports)" as Reports
+}
+
+KryptonForm <|-- LoginForm
+KryptonForm <|-- MainForm
+KryptonForm <|-- DataChildForm
+KryptonForm <|-- MainBaseForm
+KryptonForm <|-- PopupForm
+KryptonForm <|-- ReportForm
+
+DataChildForm <|-- Screens
+MainBaseForm <|-- Systems
+MainBaseForm <|-- Searches
+PopupForm <|-- Popups
+ReportForm <|-- Reports
+
+Screens --o Systems : < hosts in tabs
+
+@enduml

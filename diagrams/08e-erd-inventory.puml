@@ -1,0 +1,122 @@
+@startuml 08e-erd-inventory
+!include _style.puml
+
+title ERD – Inventory
+hide circle
+skinparam linetype ortho
+skinparam entity<<other area>> {
+  BackgroundColor #F1F5F9
+  BorderColor #A0AEC0
+  FontColor #4A5568
+}
+
+entity "Warehouse" as Warehouse {
+  * WarehouseID : int <<PK>>
+  --
+  * WarehouseName : varchar(150) <<UQ>>
+  * WarehouseCode : varchar(50)
+  * WarehouseOwner : int
+  * WarehouseType : int
+  WarehouseLocation : varchar(250)
+  WarehouseDescription : varchar(350)
+}
+
+entity "WarehouseItem" as WarehouseItem {
+  * WarehouseItemID : int <<PK>>
+  --
+  * WarehouseItemItemID : int <<FK>>
+  * WarehouseItemWarehouseID : int <<FK>>
+  * WarehouseItemQuntity : float
+  * WarehouseItemCost : money
+}
+
+entity "ItemMovement" as ItemMovement {
+  * ItemMovementID : int <<PK>>
+  --
+  * ItemMovementItemID : int <<FK>>
+  * ItemMovementDate : date
+  * ItemMovementSourceType : int
+  * ItemMovementDestinationType : int
+  ItemMovementSourceName : varchar(250)
+  ItemMovementDestinationName : varchar(250)
+  * ItemMovementTransactionType : int
+  * ItemMovementTransactionNumber : varchar(13)
+  .. 9 more columns ..
+}
+
+entity "CustomerItem" as CustomerItem {
+  * CustomerItemID : int <<PK>>
+  --
+  * CustomerItemItemID : int <<FK>>
+  * CustomerItemCustomerID : int <<FK>>
+  * CustomerItemQuantityRented : float
+  * CustomerItemQuantitySold : float
+  * CustomerItemCostRented : money
+  * CustomerItemCostSold : money
+}
+
+entity "ItemModification" as ItemModification {
+  * ItemModificationID : int <<PK>>
+  --
+  * ItemModificationInputItemID : int <<FK>>
+  * ItemModificationInputItemQuantity : float
+  * ItemModificationDate : date
+  * ItemModificationType : int
+  * ItemModificationCost : money
+}
+
+entity "ItemModificationOutput" as ItemModificationOutput {
+  * ItemModificationOutputID : int <<PK>>
+  --
+  * ItemModificationOutputModificationID : int <<FK>>
+  * ItemModificationOutputItemID : int <<FK>>
+  * ItemModificationOutputItemQuantity : float
+  * ItemModificationOutputCostPercent : float
+}
+
+entity "ItemSystem" as ItemSystem {
+  * ItemSystemID : int <<PK>>
+  --
+  * ItemSystemName : varchar(100) <<UQ>>
+}
+
+entity "ItemSystemItem" as ItemSystemItem {
+  * ItemSystemItemID : int <<PK>>
+  --
+  * ItemSystemItemItemID : int <<FK>>
+  * ItemSystemItemSystemID : int <<FK>>
+}
+
+entity "Item" as Item <<other area>> {
+  * ItemID : int <<PK>>
+}
+
+entity "Customer" as Customer <<other area>> {
+  * CustomerID : int <<PK>>
+}
+
+Item ||--o{ WarehouseItem
+Warehouse ||--o{ WarehouseItem
+Item ||--o{ ItemMovement
+Item ||--o{ CustomerItem
+Customer ||--o{ CustomerItem
+Item ||--o{ ItemModification
+ItemModification ||--o{ ItemModificationOutput
+Item ||--o{ ItemModificationOutput
+Item ||--o{ ItemSystemItem
+ItemSystem ||--o{ ItemSystemItem
+
+note right of ItemMovement
+  Source / Destination IDs point to a Supplier,
+  Warehouse or Customer depending on the matching
+  *Type column (ClassifierType 17) – no FK.
+  Stock ledger written by triggers and procedures
+  (see diagram 06a).
+end note
+
+legend bottom right
+  Filled dot = NOT NULL, hollow dot = nullable.  PK / FK / UQ = keys.  Grey = table from another area.
+  Status / Type columns hold ClassifierValueRefID of a ClassifierType (no FK).
+  Full columns: docs/database/View/index.html
+endlegend
+@enduml

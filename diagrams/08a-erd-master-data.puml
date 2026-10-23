@@ -1,0 +1,120 @@
+@startuml 08a-erd-master-data
+!include _style.puml
+
+title ERD – Master data
+hide circle
+skinparam linetype ortho
+skinparam entity<<other area>> {
+  BackgroundColor #F1F5F9
+  BorderColor #A0AEC0
+  FontColor #4A5568
+}
+
+entity "Customer" as Customer {
+  * CustomerID : int <<PK>>
+  --
+  * CustomerNumber : varchar(5) <<UQ>>
+  * CustomerName : varchar(250)
+  * CustomerAccountNumber : varchar(14)
+  .. 13 more columns ..
+}
+
+entity "Project" as Project {
+  * ProjectID : int <<PK>>
+  --
+  * ProjectCustomerID : int <<FK>>
+  * ProjectNumber : varchar(4) <<UQ>>
+  * ProjectName : varchar(250)
+  * ProjectAccountingNumber : int
+  .. 13 more columns ..
+}
+
+entity "Employee" as Employee {
+  * EmployeeID : int <<PK>>
+  --
+  * EmployeeName : varchar(50)
+  * EmplyeeCivilID : varchar(50) <<UQ>>
+  * EmplyeeEmail : varchar(50)
+  * EmployeeMobile : varchar(50)
+  * EmployeeBasicCommission : float
+  * EmployeeStatus : int
+}
+
+entity "Supplier" as Supplier {
+  * SupplierID : int <<PK>>
+  --
+  * SupplierNumber : varchar(2) <<UQ>>
+  * SupplierName : varchar(50)
+  * SupplierAccountNumber : varchar(14)
+  .. 10 more columns ..
+}
+
+entity "SourceCompany" as SourceCompany {
+  * SourceCompanyID : int <<PK>>
+  --
+  * SourceCompanyName : varchar(100) <<UQ>>
+  SourceCompanyDescription : varchar(250)
+}
+
+entity "ProductGroup" as ProductGroup {
+  * ProductGroupID : int <<PK>>
+  --
+  * ProductGroupSourceCompanyID : int <<FK>>
+  * ProductGroupName : varchar(100) <<UQ>>
+  ProductGroupDescription : varchar(250)
+}
+
+entity "Item" as Item {
+  * ItemID : int <<PK>>
+  --
+  * ItemProductGroupID : int <<FK>>
+  * ItemCode : varchar(50) <<UQ>>
+  ItemSupplierCode : varchar(50)
+  * ItemName : varchar(100)
+  * ItemDefaultPrice : money
+  .. 10 more columns ..
+}
+
+entity "PriceList" as PriceList {
+  * PriceListID : int <<PK>>
+  --
+  * PriceListName : varchar(50) <<UQ>>
+  PriceListDescription : varchar(250)
+}
+
+entity "PriceListItem" as PriceListItem {
+  * PriceListItemID : int <<PK>>
+  --
+  * PriceListItemItemID : int <<FK>>
+  * PriceListItemPriceListID : int <<FK>>
+  * PriceListItemPrice : money
+}
+
+entity "Currency" as Currency {
+  * CurrencyID : int <<PK>>
+  --
+  * CurrencyName : varchar(50) <<UQ>>
+  * CurrencyPartName : varchar(50)
+  * CurrencyCode : varchar(5) <<UQ>>
+  * CurrencyExchangeRate : float
+}
+
+entity "Company" as Company {
+  * CompanyID : int <<PK>>
+  --
+  * CompanyName : varchar(100)
+  * CompanyLogo : image
+}
+
+Customer ||--o{ Project
+SourceCompany ||--o{ ProductGroup
+ProductGroup ||--o{ Item
+Item ||--o{ PriceListItem
+PriceList ||--o{ PriceListItem
+
+legend bottom right
+  Filled dot = NOT NULL, hollow dot = nullable.  PK / FK / UQ = keys.  Grey = table from another area.
+  Status / Type columns hold ClassifierValueRefID of a ClassifierType (no FK).
+  Full columns: docs/database/View/index.html
+endlegend
+@enduml

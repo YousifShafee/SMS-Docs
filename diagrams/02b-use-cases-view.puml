@@ -1,0 +1,70 @@
+@startuml 02b-use-cases-view
+!include _style.puml
+
+title SMS – Use cases: view-only roles
+skinparam packageStyle rectangle
+left to right direction
+skinparam nodesep 20
+skinparam ranksep 90
+
+' Left-side roles
+actor "Sales" as SL #DBEAFE;line:2563EB
+actor "Engineer" as EN #DCFCE7;line:16A34A
+
+rectangle "SMS" {
+    package "Setup" as SETUP {
+        usecase "View price lists" as V1
+    }
+    package "Procurement" as PROC {
+        usecase "View purchase orders\n& receiving" as V3
+    }
+    package "Items & Inventory" as INV {
+        usecase "View items, warehouses,\nstock & availability" as V2
+    }
+    package "Sales & Rental" as SALES {
+        usecase "View customers, orders,\ndeliveries & returns" as V4
+    }
+    package "Billing" as BILL {
+        usecase "View invoices" as V5
+    }
+    package "Reports" as REP {
+        usecase "Financial reports\n(sales, purchases, depreciation)" as R2
+        usecase "Operational reports\n(deliveries, returns, stock,\nitem movement, rented items)" as R1
+        usecase "Damaged / repair /\nmissing items reports" as R3
+    }
+}
+
+' Right-side roles (declared after SMS, linked with reversed arrows
+' so they are ranked to the right of the use cases)
+actor "Technical\nManager" as TM #FFEDD5;line:EA580C
+actor "Secretary" as SE #F3E8FF;line:9333EA
+actor "Repair / Damage\nReports" as RD #FEE2E2;line:DC2626
+
+SL -[#2563EB]-> V1
+SL -[#2563EB]-> V3
+SL -[#2563EB]-> V2
+SL -[#2563EB]-> V4
+SL -[#2563EB]-> R2
+SL -[#2563EB]-> R1
+SL -[#2563EB]-> R3
+
+EN -[#16A34A]-> V2
+EN -[#16A34A]-> R1
+
+V1 <-[#EA580C]- TM
+V2 <-[#EA580C]- TM
+V4 <-[#EA580C]- TM
+R1 <-[#EA580C]- TM
+R3 <-[#EA580C]- TM : missing items
+
+V4 <-[#9333EA]- SE
+V5 <-[#9333EA]- SE
+R1 <-[#9333EA]- SE
+
+R3 <-[#DC2626]- RD
+
+legend bottom
+  Arrows show view permission only (RoleScreenPermission.View without Add / Update).
+  Arrow colour matches the role. Sales can also create quotations – see 02a.
+endlegend
+@enduml

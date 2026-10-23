@@ -1,0 +1,78 @@
+@startuml 06b-activity-item-availability
+!include _style.puml
+
+title Item availability – planning and delivery check
+
+partition "A. Planning: CheckItemAvailability(item, from, to)  –  shows, does not block" {
+    start
+    :Start from today's quantity in every warehouse
+    (WarehouseItem, for the item's warehouse owner);
+    :**Main Warehouse – Used** gets:
+    + unchecked customer returns due back by the start date
+      (return date + item safety-check days)
+    + purchase-used and rental purchase orders still to receive
+    + rental orders that end before the period (+ safety-check days)
+    − quantity still to deliver on other rental / sale-used orders
+      that overlap the period;
+    :**Main Warehouse – New** gets:
+    + purchase-new orders still to receive
+    − quantity still to deliver on other sale-new orders;
+    :**Scrap** gets: − quantity still to deliver on damage-compensation orders;
+    :Show the result;
+    note right
+      Used by:
+      * Item screen, availability tab
+      * Order and Quotation Order items:
+        Available column, row turns red when
+        quantity still to deliver > available
+      * Availability details pop-up
+      A shortage can be bought with
+      "Create purchase order from order".
+    end note
+    stop
+}
+
+partition "B. Delivery check: when an Order Delivery is saved  –  blocks the save" {
+    start
+    :For each order item whose delivered quantity went up;
+    switch (order type?)
+    case (Rental)
+        if (enough in Main Warehouse – Used\non the delivery date?) then (yes)
+        elseif (Main Warehouse – New can cover the gap\non the delivery date and today?) then (yes)
+            if (user agrees to move the gap\nfrom New to Used?) then (yes)
+                :AutomaticallyMoveFromNewToUsed
+                (movement 11);
+            else (no)
+                :Error: no available quantity;
+                stop
+            endif
+        else (no)
+            :Error: no available quantity;
+            stop
+        endif
+    case (Sale New / Damage Compensation)
+        if (enough in Main – New / Scrap\non the delivery date **and** today?) then (yes)
+        else (no)
+            :Error: no available quantity;
+            stop
+        endif
+    case (Sale Used)
+        if (enough in Main – Used\non the delivery date?) then (yes)
+        else (no)
+            :Error: no available quantity;
+            stop
+        endif
+    case (Rental from Rental)
+        :No check – items come
+        straight from the supplier;
+    endswitch
+    :Save delivery → stock triggers (06a);
+    stop
+}
+
+legend bottom
+  B uses IsOrderDeliveryItemQuantityAvailable: warehouse quantity now, plus anything that left it after the given date.
+  Item Modification uses the same check for its input and output items.
+  Repair Compensation and Sales from Rental orders have no delivery screen (Sales from Rental is delivered by its procedure, 05e).
+endlegend
+@enduml

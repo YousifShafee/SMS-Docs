@@ -1,0 +1,44 @@
+@startuml 04a-invoice-types
+!include _style.puml
+
+title Invoice types – where each comes from and how it is priced
+left to right direction
+skinparam rectangleFontSize 12
+
+package "Source (OrderType / PaymentNoteType)" as SRC {
+    rectangle "Rental (1)\nRental from Rental (7)" as RENT
+    rectangle "Sale New (2)\nSale Used (3)" as SALE
+    rectangle "Damage Compensation (4)" as DMG
+    rectangle "Sales from Rental (6)" as SFR
+    rectangle "Repair Compensation (5)" as REP
+    rectangle "Credit Note (1)\nDebit Note (2)" as PN
+}
+
+package "Invoice (InvoiceType, ClassifierType 23)" as INV {
+    rectangle "Rental Invoice (1)" as I1
+    rectangle "Sales Invoice (2)" as I2
+    rectangle "Damage Compensation Invoice (5)" as I5
+    rectangle "Sales from Rental Invoice (6)" as I6
+    rectangle "Repair Compensation Invoice (7)" as I7
+    rectangle "Credit Note Invoice (3)\nDebit Note Invoice (4)" as I34
+}
+
+RENT --> I1 : GenerateRentalInvoices\nonce per summary per finished month\n(rules in 04c)
+SALE --> I2 : GenerateSalesInvoices\none per summary, all deliveries not yet invoiced\nΣ delivered qty × price
+DMG --> I5 : GenerateSalesInvoices\nsame rule as sales
+SFR --> I6 : GenerateSalesInvoices\nsame rule as sales
+REP --> I7 : GenerateRepairCompensationInvoices\nonce, when the order is posted\nΣ repair cost charged to the customer
+PN --> I34 : GeneratePaymentNoteInvoices\nposted notes only, amount = note amount\nnote status → Invoice Issued
+
+legend bottom
+  **Order line price** (OrderItemPrice), set on the order from the price list:
+  * Rental / Rental from Rental: list price × rental rate %  = monthly rent
+  * Sales types: list price × (1 − sales discount %); the discount cannot exceed the user's Maximum Discount
+  * Damage compensation and Sales from Rental: list price × (1 − average sales discount % of the rental lines), set by the procedure
+  * Repair compensation: the line price is the total repair cost charged to the customer (quantity is not multiplied)
+
+  **Every invoice** starts as New (1) and shares one 6-digit number sequence. Each Generate… procedure has a Preview… twin
+  that shows the same rows without saving. On the invoice screen: amount = (amount before discount − discount) + VAT %
+  (VAT only when DefaultValue "VATApplied" is on). Repair compensation orders have no deliveries; they are invoiced from Posted.
+endlegend
+@enduml

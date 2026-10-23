@@ -1,0 +1,44 @@
+@startuml 04b-seq-rental-invoicing
+!include _style.puml
+
+title Rental invoicing – preview, issue, print
+autonumber
+
+actor "Admin" as User
+participant MainForm
+participant InvoicePreviewForm as Preview
+participant "InvoiceSearchForm /\nInvoiceManagementForm" as Inv
+participant CreatePDF
+participant "<Company>RentalInvoicePDF" as PDF
+database "SMS DB" as DB
+
+User -> MainForm : Invoices > Preview > Rental (all / by search)
+MainForm -> DB : PreviewRentalInvoices
+DB --> MainForm : invoice lines per Summary Rental\n(delivered, not yet invoiced periods)
+MainForm -> Preview : open(preview rows, RentalInvoice)
+
+opt draft copy
+    User -> Preview : Print draft
+    Preview -> DB : RentalInvoicesDetails
+    Preview -> CreatePDF : CreateDraftRentalInvoicePDFFile(...)
+    CreatePDF -> PDF : chosen by PublicClass.company
+    PDF --> User : DRAFT PDF
+end
+
+User -> Preview : select summaries > Issue
+Preview -> DB : GenerateRentalInvoices(UserID, SummaryIDs)
+note right of DB
+  Inserts Invoice rows
+  (InvoiceStatus = 1 New)
+  and links deliveries to them.
+end note
+DB --> Preview : generated invoice IDs
+Preview -> Inv : open, filtered to the new invoices
+
+User -> Inv : Print
+Inv -> DB : RentalInvoicesDetails
+Inv -> CreatePDF : CreateRealRentalInvoicePDFFile(...)
+CreatePDF -> PDF : chosen by PublicClass.company
+PDF --> User : invoice PDF
+Inv -> DB : InvoiceStatus = 4 Printed (Outstanding)
+@enduml

@@ -1,0 +1,35 @@
+@startuml 01b-deployment
+!include <C4/C4_Deployment>
+
+title SMS – Deployment & Containers
+
+Deployment_Node(ws, "User workstation", "Windows 10/11, .NET Framework 4.8") {
+    Container(app, "SMS.exe", "C# WinForms", "Krypton UI, typed DataSets + TableAdapters, ReportViewer (RDLC), iTextSharp (PDF).\nSettings in App.config (SMSConnectionString, Version).")
+    Container_Ext(office, "Excel + ACE OLEDB 12.0", "Microsoft Office", "Excel import (OLE DB) and export (COM Interop)")
+    Container(files, "Local folders", "File system", "Generated PDF documents")
+}
+
+Deployment_Node(dbsrv, "Database server", "Microsoft SQL Server, TCP 1433") {
+    ContainerDb(db, "SMS database", "SQL Server", "59 tables, 24 views, 48 stored procedures, 122 functions, 64 triggers (audit + stock)")
+}
+
+Deployment_Node(acc, "Accounting server", "AlShamel") {
+    ContainerDb_Ext(gl, "General ledger", "ODBC DSN 'gl9'", "Connection string exists; posting code is commented out")
+}
+
+Rel_R(app, db, "Reads/writes data, runs stored procedures", "ADO.NET SqlClient, Windows auth")
+Rel_D(app, office, "Imports / exports", "OLE DB, COM")
+Rel_D(app, files, "Writes PDFs", "iTextSharp")
+Rel(app, gl, "Not used", "ODBC")
+
+note right of db
+  **Per-company setup** lives in the
+  DefaultValue table, read at login:
+  * Company = TMS | SKALA | FP | RiyadhScaffolding
+    (selects the PDF template set)
+  * VATApplied
+  * MainCurrency
+end note
+
+SHOW_LEGEND()
+@enduml

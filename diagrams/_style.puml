@@ -1,0 +1,31 @@
+' Shared look for the non-C4 SMS diagrams.
+' Usage: !include _style.puml
+
+!theme plain
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam titleFontSize 18
+skinparam titleFontStyle bold
+skinparam roundCorner 8
+skinparam shadowing false
+skinparam ArrowColor #4A5568
+skinparam ArrowFontColor #4A5568
+skinparam ArrowFontSize 11
+skinparam NoteBackgroundColor #FFF8E1
+skinparam NoteBorderColor #D4B24C
+skinparam PackageBorderColor #A0AEC0
+skinparam PackageFontStyle bold
+skinparam SequenceGroupBorderColor #A0AEC0
+skinparam SequenceLifeLineBorderColor #A0AEC0
+skinparam ParticipantBackgroundColor #EDF2F7
+skinparam ActorBackgroundColor #EDF2F7
+skinparam DatabaseBackgroundColor #E6FFFA
+skinparam ClassBackgroundColor #F7FAFC
+skinparam ClassHeaderBackgroundColor #EDF2F7
+skinparam StateBackgroundColor #EDF2F7
+skinparam ActivityBackgroundColor #EDF2F7
+skinparam UsecaseBackgroundColor #EDF2F7
+skinparam RectangleBackgroundColor #EDF2F7
+skinparam EntityBackgroundColor #F7FAFC
+hide footbox
+hide empty description

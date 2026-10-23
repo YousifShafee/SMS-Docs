@@ -1,0 +1,54 @@
+@startuml 03d-seq-project-return
+!include _style.puml
+
+title Project return → return check → compensation order
+autonumber
+
+actor "Warehouse / Engineer" as User
+participant ProjectReturnManagementForm as Ret
+participant ProjectReturnCheckingForm as Chk
+participant ProjectManagementForm as Prj
+participant "CompensationOrder\nProjectReturnSelectionForm" as Sel
+participant OrderManagementForm as Ord
+database "SMS DB" as DB
+
+== 1. Register the return ==
+User -> Ret : returned quantities per order item
+Ret -> Ret : orders now fully returned (and Delivered)\n→ OrderStatus = Closed
+Ret -> DB : save ProjectReturn, OrderReturn, OrderReturnItem, Order\n(DataChildForm.SaveData)
+note right of DB
+  trgAfterInsertOrderReturnItem:
+  * ItemMovement Customer → Customer Return
+  * CustomerItem rented (or sold) quantity reduced
+end note
+
+== 2. Check the returned items ==
+User -> Chk : per item: to main warehouse / to repair /\nto scrap (customer or company fault)
+Chk -> DB : CheckReturnItemBulk(old rows, new rows)
+note right of DB
+  ItemMovement Customer Return →
+  Main Warehouse – Used / Repair / Scrap,
+  WarehouseItem quantities updated,
+  ProjectReturnChecked = 1
+end note
+
+== 3. Create a compensation order ==
+User -> Prj : New Damage (or Repair) Compensation Order
+Prj -> Sel : checked, not yet compensated project returns
+User -> Sel : select project returns
+Prj -> DB : CreateDamageCompensationOrder / CreateRepairCompensationOrder\n(ProjectID, project return IDs)
+note right of DB
+  New Order (OrderType 4 Damage / 5 Repair)
+  with the damaged / repair items;
+  ProjectReturn…Compensated = 1
+end note
+DB --> Prj : new OrderID
+Prj -> Ord : open the new order for editing
+
+== 4. Invoice it ==
+User -> Ord : post (and deliver, for damage orders)
+note over Ord, DB
+  Damage compensation → GenerateSalesInvoices (invoice type 5)
+  Repair compensation → GenerateRepairCompensationInvoices (invoice type 7)
+end note
+@enduml

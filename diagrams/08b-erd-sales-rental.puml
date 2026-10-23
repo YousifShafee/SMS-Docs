@@ -1,0 +1,233 @@
+@startuml 08b-erd-sales-rental
+!include _style.puml
+
+title ERD – Sales & rental
+hide circle
+skinparam linetype ortho
+skinparam nodesep 70
+skinparam ranksep 80
+skinparam entity<<other area>> {
+  BackgroundColor #F1F5F9
+  BorderColor #A0AEC0
+  FontColor #4A5568
+}
+
+entity "Quotation" as Quotation {
+  * QuotationID : int <<PK>>
+  --
+  * QuotationProjectID : int <<FK>>
+  * QuotationFinanceRepresentativeID : int <<FK>>
+  * QuotationNumber : varchar(8) <<UQ>>
+  * QuotationName : varchar(100)
+  * QuotationType : int
+  * QuotationStatus : int
+  * QuotationDate : date
+  * QuotationActualAmount : money
+  .. 15 more columns ..
+}
+
+entity "QuotationOrder" as QuotationOrder {
+  * QuotationOrderID : int <<PK>>
+  --
+  * QuotationOrderQuotationID : int <<FK>>
+  * QuotationOrderPriceListID : int <<FK>>
+  * QuotationOrderNumber : varchar(50) <<UQ>>
+  * QuotationOrderName : varchar(100)
+  * QuotationOrderType : int
+  * QuotationOrderDate : date
+  * QuotationOrderStartDate : date
+  * QuotationOrderEndDate : date
+  QuotationOrderDeliveryDate : date
+  .. 18 more columns ..
+}
+
+entity "QuotationOrderItem" as QuotationOrderItem {
+  * QuotationOrderItemID : int <<PK>>
+  --
+  * QuotationOrderItemItemID : int <<FK>>
+  * QuotationOrderItemQuotationOrderID : int <<FK>>
+  * QuotationOrderItemQuantity : float
+  * QuotationOrderItemListPrice : money
+  * QuotationOrderItemRentalRatePercent : float
+  * QuotationOrderItemSalesDiscount : float
+  * QuotationOrderItemPrice : money
+}
+
+entity "SummaryRental" as SummaryRental {
+  * SummaryRentalID : int <<PK>>
+  --
+  * SummaryRentalProjectID : int <<FK>>
+  * SummaryRentalFinanceRepresentativeID : int <<FK>>
+  SummaryRentalQuotationID : int <<FK>>
+  * SummaryRentalNumber : varchar(6) <<UQ>>
+  * SummaryRentalActualAmount : money
+  * SummaryRentalType : int
+  * SummaryRentalStatus : int
+  .. 14 more columns ..
+}
+
+entity "Order" as Order {
+  * OrderID : int <<PK>>
+  --
+  * OrderSummaryRentalID : int <<FK>>
+  * OrderPriceListID : int <<FK>>
+  * OrderSalesPersonID : int <<FK>>
+  OrderQuotationOrderID : int <<FK>>
+  * OrderNumber : varchar(7) <<UQ>>
+  * OrderType : int
+  * OrderDate : date
+  * OrderStartDate : date
+  * OrderEndDate : date
+  OrderDeliveryDate : date
+  OrderDeliveredDate : date
+  .. 20 more columns ..
+}
+
+entity "OrderItem" as OrderItem {
+  * OrderItemID : int <<PK>>
+  --
+  * OrderItemItemID : int <<FK>>
+  * OrderItemOrderID : int <<FK>>
+  * OrderItemQuantity : float
+  * OrderItemListPrice : money
+  * OrderItemPrice : money
+  OrderItemCost : money
+  .. 4 more columns ..
+}
+
+entity "OrderDelivery" as OrderDelivery {
+  * OrderDeliveryID : int <<PK>>
+  --
+  * OrderDeliveryOrderID : int <<FK>>
+  OrderDeliveryInvoiceID : int <<FK>>
+  * OrderDeliveryNumber : varchar(6) <<UQ>>
+  * OrderDeliveryTrackingNumber : varchar(10)
+  * OrderDeliveryTruckNumber : varchar(10)
+  * OrderDeliveryDate : date
+  OrderDeliveryRemarks : varchar(500)
+}
+
+entity "OrderDeliveryItem" as OrderDeliveryItem {
+  * OrderDeliveryItemID : int <<PK>>
+  --
+  * OrderDeliveryItemOrderItemID : int <<FK>>
+  * OrderDeliveryItemDeliveryID : int <<FK>>
+  * OrderDeliveryItemQuantity : float
+  OrderDeliveryItemCost : money
+}
+
+entity "OrderReturn" as OrderReturn {
+  * OrderReturnID : int <<PK>>
+  --
+  * OrderReturnOrderID : int <<FK>>
+  OrderReturnProjectReturnID : int <<FK>>
+  * OrderReturnNumber : varchar(6) <<UQ>>
+  * OrderReturnDate : datetime2
+  * OrderReturnChecked : bit
+  OrderReturnCheckDate : date
+  .. 3 more columns ..
+}
+
+entity "OrderReturnItem" as OrderReturnItem {
+  * OrderReturnItemID : int <<PK>>
+  --
+  * OrderReturnItemOrderItemID : int <<FK>>
+  * OrderReturnItemReturnID : int <<FK>>
+  * OrderReturnItemQuantity : float
+  OrderReturnItemCost : money
+  .. 7 more columns ..
+}
+
+entity "OrderSuspension" as OrderSuspension {
+  * OrderSuspensionID : int <<PK>>
+  --
+  * OrderSuspensionOrderID : int <<FK>>
+  * OrderSuspensionNumber : varchar(6) <<UQ>>
+  * OrderSuspensionTrackingNumber : varchar(10)
+  * OrderSuspensionStartDate : date
+  * OrderSuspensionEndDate : date
+  OrderSuspensionRemarks : varchar(500)
+}
+
+entity "OrderSuspensionItem" as OrderSuspensionItem {
+  * OrderSuspensionItemID : int <<PK>>
+  --
+  * OrderSuspensionItemOrderItemID : int <<FK>>
+  * OrderSuspensionItemSuspensionID : int <<FK>>
+  * OrderSuspensionItemQuantity : float
+}
+
+entity "ProjectReturn" as ProjectReturn {
+  * ProjectReturnID : int <<PK>>
+  --
+  * ProjectReturnProjectID : int <<FK>>
+  * ProjectReturnNumber : varchar(6) <<UQ>>
+  * ProjectReturnType : int
+  * ProjectReturnDate : datetime2
+  * ProjectReturnChecked : bit
+  ProjectReturnCheckDate : date
+  * ProjectReturnDamageCompensated : bit
+  * ProjectReturnRepairCompensated : bit
+  .. 4 more columns ..
+}
+
+entity "Project" as Project <<other area>> {
+  * ProjectID : int <<PK>>
+}
+
+entity "Employee" as Employee <<other area>> {
+  * EmployeeID : int <<PK>>
+}
+
+entity "PriceList" as PriceList <<other area>> {
+  * PriceListID : int <<PK>>
+}
+
+entity "Item" as Item <<other area>> {
+  * ItemID : int <<PK>>
+}
+
+entity "Invoice" as Invoice <<other area>> {
+  * InvoiceID : int <<PK>>
+}
+
+Project ||--o{ Quotation
+Employee ||--o{ Quotation
+Quotation ||--o{ QuotationOrder
+PriceList ||--o{ QuotationOrder
+Item ||--o{ QuotationOrderItem
+QuotationOrder ||--o{ QuotationOrderItem
+Project ||--o{ SummaryRental
+Employee ||--o{ SummaryRental
+Quotation |o--o{ SummaryRental
+SummaryRental ||--o{ Order
+PriceList ||--o{ Order
+Employee ||--o{ Order
+QuotationOrder |o--o{ Order
+Item ||--o{ OrderItem
+Order ||--o{ OrderItem
+Order ||--o{ OrderDelivery
+Invoice |o--o{ OrderDelivery
+OrderItem ||--o{ OrderDeliveryItem
+OrderDelivery ||--o{ OrderDeliveryItem
+Order ||--o{ OrderReturn
+ProjectReturn |o--o{ OrderReturn
+OrderItem ||--o{ OrderReturnItem
+OrderReturn ||--o{ OrderReturnItem
+Order ||--o{ OrderSuspension
+OrderItem ||--o{ OrderSuspensionItem
+OrderSuspension ||--o{ OrderSuspensionItem
+Project ||--o{ ProjectReturn
+
+note right of Order
+  OrderType: 1 Rental, 2 Sale New, 3 Sale Used,
+  4 Damage Comp., 5 Repair Comp.,
+  6 Sales From Rental, 7 Rental From Rental
+end note
+
+legend bottom right
+  Filled dot = NOT NULL, hollow dot = nullable.  PK / FK / UQ = keys.  Grey = table from another area.
+  Status / Type columns hold ClassifierValueRefID of a ClassifierType (no FK).
+  Full columns: docs/database/View/index.html
+endlegend
+@enduml

@@ -1,0 +1,132 @@
+@startuml 08c-erd-billing
+!include _style.puml
+
+title ERD – Billing & collections
+hide circle
+skinparam linetype ortho
+skinparam entity<<other area>> {
+  BackgroundColor #F1F5F9
+  BorderColor #A0AEC0
+  FontColor #4A5568
+}
+
+entity "Invoice" as Invoice {
+  * InvoiceID : int <<PK>>
+  --
+  InvoiceSummaryRentalID : int <<FK>>
+  InvoicePaymentNoteID : int <<FK>>
+  * InvoiceNumber : varchar(13) <<UQ>>
+  * InvoiceType : int
+  * InvoiceIssueDate : date
+  InvoiceStartDate : date
+  InvoiceEndDate : date
+  * InvoiceAmount : money
+  InvoiceDiscountAmount : money
+  .. 12 more columns ..
+}
+
+entity "InvoiceCollection" as InvoiceCollection {
+  * InvoiceCollectionID : int <<PK>>
+  --
+  * InvoiceCollectionInvoiceID : int <<FK>>
+  InvoiceCollectionCollectionID : int <<FK>>
+  InvoiceCollectionCreditNoteID : int <<FK>>
+  InvoiceCollectionAdvancePaymentID : int <<FK>>
+  * InvoiceCollectionAmount : money
+  * InvoiceCollectionDiscount : money
+  * InvoiceCollectionTotalAmount : money
+  InvoiceCollectionRemarks : varchar(max)
+  * InvoiceCollectionDSO : int
+  * InvoiceCollectionType : int
+}
+
+entity "Collection" as Collection {
+  * CollectionID : int <<PK>>
+  --
+  * CollectionCustomerID : int <<FK>>
+  CollectionAdvancePaymentID : int <<FK>>
+  * CollectionDate : date
+  * CollectionAmount : money
+  * CollectionAdvancePaymentAmount : money
+  * CollectionTotalAmount : money
+  * CollectionPaymentType : int
+  .. 4 more columns ..
+}
+
+entity "AdvancePayment" as AdvancePayment {
+  * AdvancePaymentID : int <<PK>>
+  --
+  * AdvancePaymentProjectID : int <<FK>>
+  * AdvancePaymentFinanceRepresentativeID : int <<FK>>
+  * AdvancePaymentNumber : varchar(7) <<UQ>>
+  * AdvancePaymentDate : date
+  * AdvancePaymentAmount : money
+  * AdvancePaymentSettlementStatus : int
+  * AdvancePaymentSettledAmount : money
+  * AdvancePaymentType : int
+  .. 13 more columns ..
+}
+
+entity "PaymentNote" as PaymentNote {
+  * PaymentNoteID : int <<PK>>
+  --
+  * PaymentNoteProjectID : int <<FK>>
+  * PaymentNoteFinanceRepresentativeID : int <<FK>>
+  PaymentNoteProjectReturnID : int <<FK>>
+  * PaymentNoteNumber : varchar(7) <<UQ>>
+  * PaymentNoteDate : date
+  * PaymentNoteAmount : money
+  * PaymentNoteSettledAmount : money
+  * PaymentNoteType : int
+  * PaymentNoteStatus : int
+  .. 14 more columns ..
+}
+
+entity "SummaryRental" as SummaryRental <<other area>> {
+  * SummaryRentalID : int <<PK>>
+}
+
+entity "Customer" as Customer <<other area>> {
+  * CustomerID : int <<PK>>
+}
+
+entity "Project" as Project <<other area>> {
+  * ProjectID : int <<PK>>
+}
+
+entity "Employee" as Employee <<other area>> {
+  * EmployeeID : int <<PK>>
+}
+
+entity "ProjectReturn" as ProjectReturn <<other area>> {
+  * ProjectReturnID : int <<PK>>
+}
+
+SummaryRental |o--o{ Invoice
+PaymentNote |o--o{ Invoice
+Invoice ||--o{ InvoiceCollection
+Collection |o--o{ InvoiceCollection
+PaymentNote |o--o{ InvoiceCollection
+AdvancePayment |o--o{ InvoiceCollection
+Customer ||--o{ Collection
+AdvancePayment |o--o{ Collection
+Project ||--o{ AdvancePayment
+Employee ||--o{ AdvancePayment
+Project ||--o{ PaymentNote
+Employee ||--o{ PaymentNote
+ProjectReturn |o--o{ PaymentNote
+
+note right of Invoice
+  Delivered goods point to their invoice through
+  OrderDelivery.OrderDeliveryInvoiceID (see 08b).
+  InvoiceType: 1 Rental, 2 Sales, 3 Credit Note,
+  4 Debit Note, 5 Damage Comp., 6 Sales From Rental,
+  7 Repair Comp.
+end note
+
+legend bottom right
+  Filled dot = NOT NULL, hollow dot = nullable.  PK / FK / UQ = keys.  Grey = table from another area.
+  Status / Type columns hold ClassifierValueRefID of a ClassifierType (no FK).
+  Full columns: docs/database/View/index.html
+endlegend
+@enduml

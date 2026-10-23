@@ -1,0 +1,27 @@
+@startuml 04d-state-invoice
+!include _style.puml
+
+title Invoice status (Invoice.InvoiceStatus, ClassifierType 8)
+
+state "New (1)" as New
+state "Printed – Outstanding (4)" as Printed
+state "Partially Collected (5)" as Partial
+state "Fully Collected (6)" as Full
+
+[*] --> New : Generate…Invoices procedure\n(rental, sales, damage, repair,\npayment-note invoices)
+New --> Printed : real invoice PDF printed\n(InvoiceSearchForm / InvoiceManagementForm)
+Printed --> Partial : collection < remaining amount\n(InsertInvoiceCollection)
+Printed --> Full : collection = remaining amount
+Partial --> Full : remaining amount collected
+Partial --> Printed : collection deleted\n(DeleteInvoiceCollection)
+Full --> Partial : collection reduced or deleted
+Full --> Printed : its only collection deleted
+Full --> [*]
+
+note bottom of Full
+  Collections are paid by cash, cheque, transfer
+  or credit note, or drawn from an advance payment.
+  Each collection also updates the linked
+  Payment Note / Advance Payment balance.
+end note
+@enduml

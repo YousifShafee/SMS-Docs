@@ -1,0 +1,61 @@
+@startuml 02a-use-cases-edit
+!include _style.puml
+
+title SMS – Use cases: roles that create and change data
+skinparam packageStyle rectangle
+left to right direction
+
+actor "Super Admin" as SA
+actor "Admin" as AD
+actor "Warehouse" as WH
+actor "Sales" as SL
+
+SA -|> AD
+
+rectangle "SMS" {
+    package "Security" as SEC {
+        usecase "Manage users, roles\n& system settings" as U1
+    }
+    package "Setup" as SETUP {
+        usecase "Maintain lookups, default values,\ncurrencies & employees" as U2
+        usecase "Maintain price lists" as U3
+    }
+    package "Items & Inventory" as INV {
+        usecase "Maintain items, product groups\n& warehouses" as U4
+        usecase "Move & modify items" as U5
+    }
+    package "Procurement" as PROC {
+        usecase "Manage purchase orders,\nreceiving & returns" as U6
+        usecase "Manage supplier invoices" as U7
+    }
+    package "Sales & Rental" as SALES {
+        usecase "Manage customers, projects\n& quotations" as U8
+        usecase "Manage orders, deliveries,\nreturns & suspensions" as U9
+        usecase "Register & check\nproject returns" as U10
+    }
+    package "Billing" as BILL {
+        usecase "Preview, issue\n& print invoices" as U11
+        usecase "Record collections, payment notes\n& advance payments" as U12
+    }
+}
+
+SA --> SEC
+AD --> SETUP
+AD --> INV
+AD --> PROC
+AD --> SALES
+AD --> BILL
+
+WH --> U3
+WH --> INV
+WH --> U6
+WH --> SALES
+WH --> U12 : payment notes only
+
+SL --> U8 : quotations only
+
+legend bottom
+  Arrows show add / update permission (RoleScreenPermission).
+  Super Admin inherits everything Admin can do. Every role here can also run reports.
+endlegend
+@enduml

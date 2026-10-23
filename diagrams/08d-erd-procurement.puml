@@ -1,0 +1,167 @@
+@startuml 08d-erd-procurement
+!include _style.puml
+
+title ERD – Procurement
+hide circle
+skinparam linetype ortho
+skinparam entity<<other area>> {
+  BackgroundColor #F1F5F9
+  BorderColor #A0AEC0
+  FontColor #4A5568
+}
+
+entity "PurchaseOrder" as PurchaseOrder {
+  * PurchaseOrderID : int <<PK>>
+  --
+  * PurchaseOrderCurrencyID : int <<FK>>
+  * PurchaseOrderSupplierID : int <<FK>>
+  * PurchaseOrderProcurementRepresentativeID : int <<FK>>
+  * PurchaseOrderFinanceRepresentativeID : int <<FK>>
+  * PurchaseOrderNumber : varchar(5) <<UQ>>
+  * PurchaseOrderSupplierPONumber : varchar(25)
+  * PurchaseOrderType : int
+  * PurchaseOrderDate : date
+  PurchaseOrderReceivingDate : date
+  PurchaseOrderReceivedDate : date
+  * PurchaseOrderStatus : int
+  .. 9 more columns ..
+}
+
+entity "PurchaseOrderItem" as PurchaseOrderItem {
+  * PurchaseOrderItemID : int <<PK>>
+  --
+  * PurchaseOrderItemItemID : int <<FK>>
+  * PurchaseOrderItemPurchaseOrderID : int <<FK>>
+  * PurchaseOrderItemQuantity : float
+  * PurchaseOrderItemItemPrice : money
+  PurchaseOrderItemItemLifeLong : int
+}
+
+entity "PurchaseOrderExpense" as PurchaseOrderExpense {
+  * PurchaseOrderExpenseID : int <<PK>>
+  --
+  * PurchaseOrderExpensePurchaseOrderID : int <<FK>>
+  * PurchaseOrderExpenseCurrencyID : int <<FK>>
+  * PurchaseOrderExpenseType : int
+  * PurchaseOrderExpenseCost : money
+  * PurchaseOrderExpenseExchangeRate : float
+}
+
+entity "PurchaseOrderReceiving" as PurchaseOrderReceiving {
+  * PurchaseOrderReceivingID : int <<PK>>
+  --
+  * PurchaseOrderReceivingPurchaseOrderID : int <<FK>>
+  * PurchaseOrderReceivingNumber : varchar(6) <<UQ>>
+  * PurchaseOrderReceivingSupplierDocumentNumber : varchar(15)
+  * PurchaseOrderReceivingDate : date
+  PurchaseOrderReceivingTruckNumber : varchar(10)
+  PurchaseOrderReceivingRemarks : varchar(500)
+}
+
+entity "PurchaseOrderReceivingItem" as PurchaseOrderReceivingItem {
+  * PurchaseOrderReceivingItemID : int <<PK>>
+  --
+  * PurchaseOrderReceivingItemPurchaseOrderItemID : int <<FK>>
+  * PurchaseOrderReceivingItemReceivingID : int <<FK>>
+  * PurchaseOrderReceivingItemQuantity : float
+}
+
+entity "PurchaseOrderReceivingExpense" as PurchaseOrderReceivingExpense {
+  * PurchaseOrderReceivingExpenseID : int <<PK>>
+  --
+  * PurchaseOrderReceivingExpenseReceivingID : int <<FK>>
+  * PurchaseOrderReceivingExpenseCurrencyID : int <<FK>>
+  * PurchaseOrderReceivingExpenseType : int
+  * PurchaseOrderReceivingExpenseCost : money
+  * PurchaseOrderReceivingExpenseExchangeRate : float
+}
+
+entity "PurchaseOrderReturn" as PurchaseOrderReturn {
+  * PurchaseOrderReturnID : int <<PK>>
+  --
+  * PurchaseOrderReturnPurchaseOrderID : int <<FK>>
+  * PurchaseOrderReturnNumber : varchar(6) <<UQ>>
+  PurchaseOrderReturnSupplierDocumentNumber : varchar(15)
+  * PurchaseOrderReturnDate : date
+  PurchaseOrderReturnRemarks : varchar(500)
+}
+
+entity "PurchaseOrderReturnItem" as PurchaseOrderReturnItem {
+  * PurchaseOrderReturnItemID : int <<PK>>
+  --
+  * PurchaseOrderReturnItemPurchaseOrderItemID : int <<FK>>
+  * PurchaseOrderReturnItemReturnID : int <<FK>>
+  * PurchaseOrderReturnItemQuantity : float
+}
+
+entity "SupplierInvoice" as SupplierInvoice {
+  * SupplierInvoiceID : int <<PK>>
+  --
+  * SupplierInvoiceSupplierID : int <<FK>>
+  * SupplierInvoiceSupplierDocumentNumber : varchar(50) <<UQ>>
+  * SupplierInvoiceStatus : int
+  * SupplierInvoiceDate : date
+  * SupplierInvoicePostedToGL : bit
+}
+
+entity "SupplierInvoiceItem" as SupplierInvoiceItem {
+  * SupplierInvoiceItemID : int <<PK>>
+  --
+  * SupplierInvoiceItemInvoiceID : int <<FK>>
+  * SupplierInvoiceItemReceivingItemID : int <<FK>>
+}
+
+entity "SupplierInvoiceExpense" as SupplierInvoiceExpense {
+  * SupplierInvoiceExpenseID : int <<PK>>
+  --
+  * SupplierInvoiceExpenseInvoiceID : int <<FK>>
+  * SupplierInvoiceExpenseCurrencyID : int <<FK>>
+  * SupplierInvoiceExpenseType : int
+  * SupplierInvoiceExpenseCost : money
+  * SupplierInvoiceExpenseExchangeRate : float
+}
+
+entity "Supplier" as Supplier <<other area>> {
+  * SupplierID : int <<PK>>
+}
+
+entity "Employee" as Employee <<other area>> {
+  * EmployeeID : int <<PK>>
+}
+
+entity "Currency" as Currency <<other area>> {
+  * CurrencyID : int <<PK>>
+}
+
+entity "Item" as Item <<other area>> {
+  * ItemID : int <<PK>>
+}
+
+Currency ||--o{ PurchaseOrder
+Supplier ||--o{ PurchaseOrder
+Employee ||--o{ PurchaseOrder : ProcurementRepresentativeID
+Employee ||--o{ PurchaseOrder : FinanceRepresentativeID
+Item ||--o{ PurchaseOrderItem
+PurchaseOrder ||--o{ PurchaseOrderItem
+PurchaseOrder ||--o{ PurchaseOrderExpense
+Currency ||--o{ PurchaseOrderExpense
+PurchaseOrder ||--o{ PurchaseOrderReceiving
+PurchaseOrderItem ||--o{ PurchaseOrderReceivingItem
+PurchaseOrderReceiving ||--o{ PurchaseOrderReceivingItem
+PurchaseOrderReceiving ||--o{ PurchaseOrderReceivingExpense
+Currency ||--o{ PurchaseOrderReceivingExpense
+PurchaseOrder ||--o{ PurchaseOrderReturn
+PurchaseOrderItem ||--o{ PurchaseOrderReturnItem
+PurchaseOrderReturn ||--o{ PurchaseOrderReturnItem
+Supplier ||--o{ SupplierInvoice
+SupplierInvoice ||--o{ SupplierInvoiceItem
+PurchaseOrderReceivingItem ||--o{ SupplierInvoiceItem
+SupplierInvoice ||--o{ SupplierInvoiceExpense
+Currency ||--o{ SupplierInvoiceExpense
+
+legend bottom right
+  Filled dot = NOT NULL, hollow dot = nullable.  PK / FK / UQ = keys.  Grey = table from another area.
+  Status / Type columns hold ClassifierValueRefID of a ClassifierType (no FK).
+  Full columns: docs/database/View/index.html
+endlegend
+@enduml
